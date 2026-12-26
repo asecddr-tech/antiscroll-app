@@ -1,7 +1,7 @@
 package com.kamu.antiscroll
 
 import android.accessibilityservice.AccessibilityService
-import android.os.Handl vser
+import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
