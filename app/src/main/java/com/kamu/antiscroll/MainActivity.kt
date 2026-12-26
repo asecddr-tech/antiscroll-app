@@ -3,46 +3,106 @@ package com.kamu.antiscroll
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.view.LayoutInflater
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+data class AppLimitConfig(
+    val label: String,
+    val prefsKey: String,
+    val packages: List<String>
+)
+
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var tvStatus: TextView
+    private lateinit var containerApps: LinearLayout
+
+    private val trackedApps = listOf(
+        AppLimitConfig("Instagram", "instagram", listOf("com.instagram.android")),
+        AppLimitConfig("TikTok", "tiktok", listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")),
+        AppLimitConfig("TikTok Lite", "tiktok_lite", listOf("com.zhiliaoapp.musically.go")),
+        AppLimitConfig("YouTube", "youtube", listOf("com.google.android.youtube"))
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        tvStatus = findViewById(R.id.tvStatus)
+        containerApps = findViewById(R.id.containerApps)
         val btnAccessibility = findViewById<Button>(R.id.btnAccessibility)
 
         btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
-        refreshStatus()
+        renderAppList()
     }
 
     override fun onResume() {
         super.onResume()
-        refreshStatus()
+        renderAppList()
     }
 
-    private fun refreshStatus() {
+    private fun renderAppList() {
+        containerApps.removeAllViews()
         val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val savedDate = prefs.getString("date", today)
-        val usedMs = if (savedDate == today) prefs.getLong("used_ms", 0L) else 0L
 
-        val totalSec = usedMs / 1000L
-        val min = totalSec / 60L
-        val sec = totalSec % 60L
+        val inflater = LayoutInflater.from(this)
 
-        tvStatus.text = "Kuota hari ini: ${min}m ${sec}s / 30m"
+        for (app in trackedApps) {
+            val view = inflater.inflate(R.layout.item_app_limit, containerApps, false)
+
+            val tvAppName = view.findViewById<TextView>(R.id.tvAppName)
+            val cbEnabled = view.findViewById<CheckBox>(R.id.cbEnabled)
+            val tvUsage = view.findViewById<TextView>(R.id.tvUsage)
+            val progressBar = view.findViewById<ProgressBar>(R.id.progressBar)
+            val etLimitMin = view.findViewById<EditText>(R.id.etLimitMin)
+            val btnSaveLimit = view.findViewById<Button>(R.id.btnSaveLimit)
+
+            val isEnabled = prefs.getBoolean("enabled_${app.prefsKey}", true)
+            val limitMin = prefs.getInt("limit_${app.prefsKey}", 30).coerceAtLeast(1)
+            val usedMs = if (savedDate == today) prefs.getLong("used_${app.prefsKey}", 0L) else 0L
+
+            val limitMs = limitMin * 60_000L
+            val percent = ((usedMs.toDouble() / limitMs.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+
+            val totalSec = usedMs / 1000L
+            val usedMin = totalSec / 60L
+            val usedSec = totalSec % 60L
+
+            tvAppName.text = app.label
+            cbEnabled.isChecked = isEnabled
+            tvUsage.text = "${usedMin}m ${usedSec}s / ${limitMin}m (${percent}%)"
+            progressBar.progress = percent
+            etLimitMin.setText(limitMin.toString())
+
+            cbEnabled.setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("enabled_${app.prefsKey}", checked).apply()
+            }
+
+            btnSaveLimit.setOnClickListener {
+                val input = etLimitMin.text.toString().toIntOrNull()
+                if (input == null || input < 1) {
+                    Toast.makeText(this, "Masukkan minimal 1 menit", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                prefs.edit().putInt("limit_${app.prefsKey}", input).apply()
+                Toast.makeText(this, "Batas ${app.label} disimpan: $input menit", Toast.LENGTH_SHORT).show()
+                renderAppList()
+            }
+
+            containerApps.addView(view)
+        }
     }
 }
