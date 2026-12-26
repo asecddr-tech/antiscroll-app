@@ -5,13 +5,14 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -25,6 +26,7 @@ data class AppLimitConfig(
 class MainActivity : AppCompatActivity() {
 
     private lateinit var containerApps: LinearLayout
+    private lateinit var ivPosterBanner: ImageView
 
     private val trackedApps = listOf(
         AppLimitConfig("Instagram", "instagram", listOf("com.instagram.android")),
@@ -38,7 +40,13 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         containerApps = findViewById(R.id.containerApps)
+        ivPosterBanner = findViewById(R.id.ivPosterBanner)
         val btnAccessibility = findViewById<Button>(R.id.btnAccessibility)
+
+        val posterResId = resources.getIdentifier("poster_banner", "drawable", packageName)
+        if (posterResId != 0) {
+            ivPosterBanner.setImageResource(posterResId)
+        }
 
         btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -64,7 +72,7 @@ class MainActivity : AppCompatActivity() {
             val view = inflater.inflate(R.layout.item_app_limit, containerApps, false)
 
             val tvAppName = view.findViewById<TextView>(R.id.tvAppName)
-            val cbEnabled = view.findViewById<CheckBox>(R.id.cbEnabled)
+            val cbEnabled = view.findViewById<SwitchCompat>(R.id.cbEnabled)
             val tvUsage = view.findViewById<TextView>(R.id.tvUsage)
             val progressBar = view.findViewById<ProgressBar>(R.id.progressBar)
             val etLimitMin = view.findViewById<EditText>(R.id.etLimitMin)
