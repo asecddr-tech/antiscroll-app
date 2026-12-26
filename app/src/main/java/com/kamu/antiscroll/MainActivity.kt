@@ -22,6 +22,7 @@ import androidx.appcompat.widget.SwitchCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 data class AppLimitConfig(
     val label: String,
@@ -70,6 +71,21 @@ class MainActivity : AppCompatActivity() {
         renderAppList()
     }
 
+    private fun getOrCreateDeviceUserId(): String {
+        val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
+        val existing = prefs.getString("user_uid", null)
+        if (existing != null) return existing
+
+        val generated = "USR-" + UUID.randomUUID().toString().replace("-", "").take(6).uppercase(Locale.US)
+        prefs.edit().putString("user_uid", generated).apply()
+        return generated
+    }
+
+    private fun buildRequestId(appKey: String): String {
+        val uid = getOrCreateDeviceUserId()
+        return "$uid-${appKey.uppercase(Locale.US)}-${UnlockCodeGenerator.todayKey()}"
+    }
+
     private fun updateAccessibilityPrompt() {
         val isEnabled = isAccessibilityServiceEnabled()
         panelAccessibilityPrompt.visibility = if (isEnabled) View.GONE else View.VISIBLE
@@ -85,6 +101,53 @@ class MainActivity : AppCompatActivity() {
         return enabledServices
             .split(':')
             .any { it.equals(expectedComponent, ignoreCase = true) }
+    }
+
+    private fun showUnlockDialog(app: AppLimitConfig, switchView: SwitchCompat) {
+        val requestId = buildRequestId(app.prefsKey)
+        val expectedCode = UnlockCodeGenerator.generate(requestId)
+
+        val dialog = Dialog(this)
+        val dialogView = layoutInflater.inflate(R.layout.dialog_unlock_code, null)
+        dialog.setContentView(dialogView)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.88).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvUnlockTitle)
+        val tvReq = dialogView.findViewById<TextView>(R.id.tvRequestId)
+        val etCode = dialogView.findViewById<EditText>(R.id.etUnlockCode)
+        val btnCancel = dialogView.findViewById<Button>(R.id.btnUnlockCancel)
+        val btnConfirm = dialogView.findViewById<Button>(R.id.btnUnlockConfirm)
+
+        tvTitle.text = "Matikan ${app.label}"
+        tvReq.text = "Request ID: $requestId"
+
+        btnCancel.setOnClickListener {
+            switchView.isChecked = true
+            dialog.dismiss()
+        }
+
+        btnConfirm.setOnClickListener {
+            val input = etCode.text.toString().trim()
+            if (input == expectedCode) {
+                val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
+                prefs.edit().putBoolean("enabled_${app.prefsKey}", false).apply()
+                switchView.isChecked = false
+                Toast.makeText(this, "Pembatasan ${app.label} dimatikan", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            } else {
+                Toast.makeText(this, "Kode salah", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        dialog.setOnCancelListener {
+            switchView.isChecked = true
+        }
+
+        dialog.show()
     }
 
     private fun showLimitDialog(app: AppLimitConfig, currentLimitMin: Int) {
@@ -156,12 +219,19 @@ class MainActivity : AppCompatActivity() {
             val usedSec = totalSec % 60L
 
             tvAppName.text = app.label
+            cbEnabled.setOnCheckedChangeListener(null)
             cbEnabled.isChecked = isEnabled
             tvUsage.text = "${usedMin}m ${usedSec}s / ${limitMin}m (${percent}%)"
             progressBar.progress = percent
 
             cbEnabled.setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean("enabled_${app.prefsKey}", checked).apply()
+                if (!checked && isEnabled) {
+                    cbEnabled.isChecked = true
+                    showUnlockDialog(app, cbEnabled)
+                } else {
+                    prefs.edit().putBoolean("enabled_${app.prefsKey}", checked).apply()
+                    renderAppList()
+                }
             }
 
             btnSetLimit.setOnClickListener {
