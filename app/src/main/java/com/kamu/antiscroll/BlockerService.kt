@@ -20,21 +20,18 @@ class BlockerService : AccessibilityService() {
     )
 
     private var activePkg: String? = null
-    private var sessionStartMs: Long = 0L
+    private var lastTickMs: Long = 0L
     private var lastToastMs: Long = 0L
     private val handler = Handler(Looper.getMainLooper())
 
     private val ticker = object : Runnable {
         override fun run() {
-            val currentFg = rootInActiveWindow?.packageName?.toString()
-            if (currentFg == null || currentFg !in targetPackages) {
-                activePkg = null
-                return
-            }
+            val pkg = activePkg
+            if (pkg == null || pkg !in targetPackages) return
 
             val now = System.currentTimeMillis()
-            val delta = (now - sessionStartMs).coerceAtLeast(0L)
-            sessionStartMs = now
+            val delta = if (lastTickMs > 0L) (now - lastTickMs).coerceIn(0L, 10_000L) else 0L
+            lastTickMs = now
 
             val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -48,17 +45,24 @@ class BlockerService : AccessibilityService() {
                 .apply()
 
             if (newUsed >= limitMs) {
-                kickToHome(currentFg)
+                kickToHome()
                 activePkg = null
+                lastTickMs = 0L
                 return
             }
-            handler.postDelayed(this, 1_000L)
+            handler.postDelayed(this, 2_000L)
         }
     }
 
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        activePkg = null
+        lastTickMs = 0L
+        handler.removeCallbacks(ticker)
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val pkg = event.packageName?.toString() ?: return
+        val pkg = event?.packageName?.toString() ?: return
 
         if (pkg in targetPackages) {
             val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
@@ -67,29 +71,34 @@ class BlockerService : AccessibilityService() {
             val usedMs = if (savedDate == today) prefs.getLong("used_ms", 0L) else 0L
 
             if (usedMs >= limitMs) {
-                kickToHome(pkg)
+                kickToHome()
                 activePkg = null
+                lastTickMs = 0L
                 handler.removeCallbacks(ticker)
                 return
             }
 
-            if (activePkg != pkg) {
+            if (activePkg != pkg || lastTickMs == 0L) {
                 activePkg = pkg
-                sessionStartMs = System.currentTimeMillis()
+                lastTickMs = System.currentTimeMillis()
                 handler.removeCallbacks(ticker)
-                handler.postDelayed(ticker, 1_000L)
+                handler.postDelayed(ticker, 2_000L)
             }
-        } else if (pkg != packageName) {
-            // Keluar dari sosmed (misal ke PUBG, Home, atau aplikasi lain) -> hentikan timer
+        } else if (pkg != packageName && !isSystemOverlay(pkg)) {
             activePkg = null
+            lastTickMs = 0L
             handler.removeCallbacks(ticker)
         }
     }
 
-    private fun kickToHome(pkg: String) {
+    private fun isSystemOverlay(pkg: String): Boolean {
+        return pkg == "com.android.systemui" || pkg.startsWith("com.coloros.") || pkg.startsWith("com.oppo.")
+    }
+
+    private fun kickToHome() {
         performGlobalAction(GLOBAL_ACTION_HOME)
         val now = System.currentTimeMillis()
-        if (now - lastToastMs > 3_000L) {
+        if (now - lastToastMs > 2_000L) {
             lastToastMs = now
             Toast.makeText(
                 this@BlockerService,
@@ -102,5 +111,6 @@ class BlockerService : AccessibilityService() {
     override fun onInterrupt() {
         handler.removeCallbacks(ticker)
         activePkg = null
+        lastTickMs = 0L
     }
 }
