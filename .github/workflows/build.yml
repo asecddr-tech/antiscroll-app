@@ -14,12 +14,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Setup Gradle Wrapper
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Ensure Gradle Wrapper properties
         run: |
           mkdir -p gradle/wrapper
-          curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradlew -o gradlew
-          curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
           printf "distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.7-bin.zip\nnetworkTimeout=10000\nvalidateDistributionUrl=true\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n" > gradle/wrapper/gradle-wrapper.properties
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
           chmod +x gradlew
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
