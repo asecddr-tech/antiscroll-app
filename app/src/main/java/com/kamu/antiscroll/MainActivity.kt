@@ -17,7 +17,6 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -253,7 +252,45 @@ class MainActivity : AppCompatActivity() {
             val tvAppName = view.findViewById<TextView>(R.id.tvAppName)
             val cbEnabled = view.findViewById<SwitchCompat>(R.id.cbEnabled)
             val tvUsage = view.findViewById<TextView>(R.id.tvUsage)
-            val progressBar = view.findViewById<ProgressBar>(R.id.progressBar)
+            val progressBar = view.findViewById<StripedProgressBar>(R.id.progressBar)
+            val btnSetLimit = view.findViewById<Button>(R.id.btnSetLimit)
+
+            val isEnabled = prefs.getBoolean("enabled_${app.prefsKey}", true)
+            val limitMin = prefs.getInt("limit_${app.prefsKey}", 30).coerceAtLeast(1)
+            val usedMs = if (savedDate == today) prefs.getLong("used_${app.prefsKey}", 0L) else 0L
+
+            val limitMs = limitMin * 60_000L
+            val percent = ((usedMs.toDouble() / limitMs.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+
+            val totalSec = usedMs / 1000L
+            val usedMin = totalSec / 60L
+            val usedSec = totalSec % 60L
+
+            tvAppName.text = app.label
+            cbEnabled.setOnCheckedChangeListener(null)
+            cbEnabled.isChecked = isEnabled
+            tvUsage.text = "${usedMin}m ${usedSec}s / ${limitMin}m (${percent}%)"
+            progressBar.setProgress(percent)
+
+            cbEnabled.setOnCheckedChangeListener { _, checked ->
+                if (!checked && isEnabled) {
+                    cbEnabled.isChecked = true
+                    showUnlockDialog(app, cbEnabled)
+                } else {
+                    prefs.edit().putBoolean("enabled_${app.prefsKey}", checked).apply()
+                    renderAppList()
+                }
+            }
+
+            btnSetLimit.setOnClickListener {
+                showLimitDialog(app, limitMin)
+            }
+
+            containerApps.addView(view)
+        }
+    }
+}
+gressBar>(R.id.progressBar)
             val btnSetLimit = view.findViewById<Button>(R.id.btnSetLimit)
 
             val isEnabled = prefs.getBoolean("enabled_${app.prefsKey}", true)
