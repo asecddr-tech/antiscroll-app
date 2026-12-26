@@ -21,11 +21,17 @@ class BlockerService : AccessibilityService() {
 
     private var activePkg: String? = null
     private var sessionStartMs: Long = 0L
+    private var lastToastMs: Long = 0L
     private val handler = Handler(Looper.getMainLooper())
 
     private val ticker = object : Runnable {
         override fun run() {
-            val pkg = activePkg ?: return
+            val currentFg = rootInActiveWindow?.packageName?.toString()
+            if (currentFg == null || currentFg !in targetPackages) {
+                activePkg = null
+                return
+            }
+
             val now = System.currentTimeMillis()
             val delta = (now - sessionStartMs).coerceAtLeast(0L)
             sessionStartMs = now
@@ -41,13 +47,12 @@ class BlockerService : AccessibilityService() {
                 .putLong("used_ms", newUsed)
                 .apply()
 
-            if (newUsed >= limitMs && pkg in targetPackages) {
-              performGlobalAction(GLOBAL_ACTION_HOME)
-                Toast.makeText(this@BlockerService, "Kuota sosmed 30 menit habis.", Toast.LENGTH_SHORT).show()
+            if (newUsed >= limitMs) {
+                kickToHome(currentFg)
                 activePkg = null
                 return
             }
-            handler.postDelayed(this, 5_000L)
+            handler.postDelayed(this, 1_000L)
         }
     }
 
@@ -62,8 +67,7 @@ class BlockerService : AccessibilityService() {
             val usedMs = if (savedDate == today) prefs.getLong("used_ms", 0L) else 0L
 
             if (usedMs >= limitMs) {
-                performGlobalAction(GLOBAL_ACTION_HOME)
-                Toast.makeText(this, "Kuota sosmed 30 menit sudah habis hari ini.", Toast.LENGTH_SHORT).show()
+                kickToHome(pkg)
                 activePkg = null
                 handler.removeCallbacks(ticker)
                 return
@@ -73,15 +77,30 @@ class BlockerService : AccessibilityService() {
                 activePkg = pkg
                 sessionStartMs = System.currentTimeMillis()
                 handler.removeCallbacks(ticker)
-                handler.postDelayed(ticker, 5_000L)
+                handler.postDelayed(ticker, 1_000L)
             }
         } else if (pkg != packageName) {
+            // Keluar dari sosmed (misal ke PUBG, Home, atau aplikasi lain) -> hentikan timer
             activePkg = null
             handler.removeCallbacks(ticker)
         }
     }
 
+    private fun kickToHome(pkg: String) {
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        val now = System.currentTimeMillis()
+        if (now - lastToastMs > 3_000L) {
+            lastToastMs = now
+            Toast.makeText(
+                this@BlockerService,
+                "Kuota sosmed 30 menit sudah habis hari ini.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     override fun onInterrupt() {
         handler.removeCallbacks(ticker)
+        activePkg = null
     }
 }
