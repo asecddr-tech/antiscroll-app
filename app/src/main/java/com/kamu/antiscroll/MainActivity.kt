@@ -1,6 +1,8 @@
 package com.kamu.antiscroll
 
 import android.app.Dialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
@@ -12,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -103,6 +106,13 @@ class MainActivity : AppCompatActivity() {
         prefs.edit().remove("pending_req_$appKey").apply()
     }
 
+    private fun copyToClipboard(label: String, text: String) {
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = ClipData.newPlainText(label, text)
+        clipboard.setPrimaryClip(clip)
+        Toast.makeText(this, "Request ID disalin", Toast.LENGTH_SHORT).show()
+    }
+
     private fun updateAccessibilityPrompt() {
         val isEnabled = isAccessibilityServiceEnabled()
         panelAccessibilityPrompt.visibility = if (isEnabled) View.GONE else View.VISIBLE
@@ -121,7 +131,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showUnlockDialog(app: AppLimitConfig, switchView: SwitchCompat) {
-        // Selalu buat request ID baru setiap kali dialog dibuka
         clearPendingRequestId(app.prefsKey)
         val requestId = getOrCreatePendingRequestId(app.prefsKey)
         val expectedCode = UnlockCodeGenerator.generate(requestId)
@@ -129,6 +138,8 @@ class MainActivity : AppCompatActivity() {
         val dialog = Dialog(this)
         val dialogView = layoutInflater.inflate(R.layout.dialog_unlock_code, null)
         dialog.setContentView(dialogView)
+        dialog.setCancelable(true)
+        dialog.setCanceledOnTouchOutside(false)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.88).toInt(),
@@ -137,6 +148,7 @@ class MainActivity : AppCompatActivity() {
 
         val tvTitle = dialogView.findViewById<TextView>(R.id.tvUnlockTitle)
         val tvReq = dialogView.findViewById<TextView>(R.id.tvRequestId)
+        val ibCopy = dialogView.findViewById<ImageButton>(R.id.ibCopyRequestId)
         val etCode = dialogView.findViewById<EditText>(R.id.etUnlockCode)
         val btnCancel = dialogView.findViewById<Button>(R.id.btnUnlockCancel)
         val btnConfirm = dialogView.findViewById<Button>(R.id.btnUnlockConfirm)
@@ -144,29 +156,44 @@ class MainActivity : AppCompatActivity() {
         tvTitle.text = "Matikan ${app.label}"
         tvReq.text = "Request ID: $requestId"
 
+        ibCopy.setOnClickListener {
+            copyToClipboard("Request ID", requestId)
+        }
+
+        var isUnlocked = false
+
         btnCancel.setOnClickListener {
-            clearPendingRequestId(app.prefsKey)
-            switchView.isChecked = true
             dialog.dismiss()
         }
 
         btnConfirm.setOnClickListener {
             val input = etCode.text.toString().trim()
             if (input == expectedCode) {
+                isUnlocked = true
                 val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
-                prefs.edit().putBoolean("enabled_${app.prefsKey}", false).apply()
-                clearPendingRequestId(app.prefsKey)
-                switchView.isChecked = false
-                Toast.makeText(this, "Pembatasan ${app.label} dimatikan", Toast.LENGTH_SHORT).show()
+                prefs.edit()
+                    .putBoolean("enabled_${app.prefsKey}", false)
+                    .remove("pending_req_${app.prefsKey}")
+                    .apply()
+
+                dialog.setOnDismissListener(null)
                 dialog.dismiss()
+
+                Toast.makeText(this, "Pembatasan ${app.label} dimatikan", Toast.LENGTH_SHORT).show()
+                renderAppList()
             } else {
+                etCode.error = "Kode salah"
                 Toast.makeText(this, "Kode salah", Toast.LENGTH_SHORT).show()
             }
         }
 
-        dialog.setOnCancelListener {
-            clearPendingRequestId(app.prefsKey)
-            switchView.isChecked = true
+        dialog.setOnDismissListener {
+            if (!isUnlocked) {
+                clearPendingRequestId(app.prefsKey)
+                switchView.setOnCheckedChangeListener(null)
+                switchView.isChecked = true
+                renderAppList()
+            }
         }
 
         dialog.show()
@@ -245,6 +272,26 @@ class MainActivity : AppCompatActivity() {
             cbEnabled.isChecked = isEnabled
             tvUsage.text = "${usedMin}m ${usedSec}s / ${limitMin}m (${percent}%)"
             progressBar.progress = percent
+
+            cbEnabled.setOnCheckedChangeListener { _, checked ->
+                if (!checked && isEnabled) {
+                    cbEnabled.isChecked = true
+                    showUnlockDialog(app, cbEnabled)
+                } else {
+                    prefs.edit().putBoolean("enabled_${app.prefsKey}", checked).apply()
+                    renderAppList()
+                }
+            }
+
+            btnSetLimit.setOnClickListener {
+                showLimitDialog(app, limitMin)
+            }
+
+            containerApps.addView(view)
+        }
+    }
+}
+ar.progress = percent
 
             cbEnabled.setOnCheckedChangeListener { _, checked ->
                 if (!checked && isEnabled) {
