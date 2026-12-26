@@ -1,11 +1,15 @@
 package com.kamu.antiscroll
 
+import android.app.Dialog
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -83,6 +87,46 @@ class MainActivity : AppCompatActivity() {
             .any { it.equals(expectedComponent, ignoreCase = true) }
     }
 
+    private fun showLimitDialog(app: AppLimitConfig, currentLimitMin: Int) {
+        val dialog = Dialog(this)
+        val dialogView = layoutInflater.inflate(R.layout.dialog_set_limit, null)
+        dialog.setContentView(dialogView)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.88).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvDialogTitle)
+        val tvSubtitle = dialogView.findViewById<TextView>(R.id.tvDialogSubtitle)
+        val etLimit = dialogView.findViewById<EditText>(R.id.etDialogLimitMin)
+        val btnCancel = dialogView.findViewById<Button>(R.id.btnDialogCancel)
+        val btnSave = dialogView.findViewById<Button>(R.id.btnDialogSave)
+
+        tvTitle.text = "Atur batas waktu"
+        tvSubtitle.text = "Batas harian untuk ${app.label} (menit)"
+        etLimit.setText(currentLimitMin.toString())
+        etLimit.setSelection(etLimit.text.length)
+
+        btnCancel.setOnClickListener { dialog.dismiss() }
+
+        btnSave.setOnClickListener {
+            val input = etLimit.text.toString().toIntOrNull()
+            if (input == null || input < 1) {
+                Toast.makeText(this, "Masukkan minimal 1 menit", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
+            prefs.edit().putInt("limit_${app.prefsKey}", input).apply()
+            Toast.makeText(this, "Batas ${app.label} disimpan: $input menit", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            renderAppList()
+        }
+
+        dialog.show()
+    }
+
     private fun renderAppList() {
         containerApps.removeAllViews()
         val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
@@ -98,8 +142,7 @@ class MainActivity : AppCompatActivity() {
             val cbEnabled = view.findViewById<SwitchCompat>(R.id.cbEnabled)
             val tvUsage = view.findViewById<TextView>(R.id.tvUsage)
             val progressBar = view.findViewById<ProgressBar>(R.id.progressBar)
-            val etLimitMin = view.findViewById<EditText>(R.id.etLimitMin)
-            val btnSaveLimit = view.findViewById<Button>(R.id.btnSaveLimit)
+            val btnSetLimit = view.findViewById<Button>(R.id.btnSetLimit)
 
             val isEnabled = prefs.getBoolean("enabled_${app.prefsKey}", true)
             val limitMin = prefs.getInt("limit_${app.prefsKey}", 30).coerceAtLeast(1)
@@ -116,21 +159,13 @@ class MainActivity : AppCompatActivity() {
             cbEnabled.isChecked = isEnabled
             tvUsage.text = "${usedMin}m ${usedSec}s / ${limitMin}m (${percent}%)"
             progressBar.progress = percent
-            etLimitMin.setText(limitMin.toString())
 
             cbEnabled.setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean("enabled_${app.prefsKey}", checked).apply()
             }
 
-            btnSaveLimit.setOnClickListener {
-                val input = etLimitMin.text.toString().toIntOrNull()
-                if (input == null || input < 1) {
-                    Toast.makeText(this, "Masukkan minimal 1 menit", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                prefs.edit().putInt("limit_${app.prefsKey}", input).apply()
-                Toast.makeText(this, "Batas ${app.label} disimpan: $input menit", Toast.LENGTH_SHORT).show()
-                renderAppList()
+            btnSetLimit.setOnClickListener {
+                showLimitDialog(app, limitMin)
             }
 
             containerApps.addView(view)
