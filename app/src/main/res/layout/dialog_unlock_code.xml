@@ -44,12 +44,56 @@
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Salin Request ID"
-            android:src="@android:drawable/ic_menu_save"
-            android:tint="#111111" />
+            android:src="@android:drawable/ic_menu_save" />
     </LinearLayout>
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Kirim Request ID di atas ke
+        android:text="Kirim Request ID di atas ke admin, lalu masukkan kode 4 angka untuk mematikan pembatasan."
+        android:textColor="#52525B"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etUnlockCode"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_input_rounded"
+        android:gravity="center"
+        android:hint="0000"
+        android:inputType="number"
+        android:maxLength="4"
+        android:textColor="#111111"
+        android:textSize="20sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnUnlockCancel"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:backgroundTint="#E4E4E7"
+            android:text="Batal"
+            android:textAllCaps="false"
+            android:textColor="#111111" />
+
+        <Button
+            android:id="@+id/btnUnlockConfirm"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:backgroundTint="#111111"
+            android:text="Konfirmasi"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF" />
+    </LinearLayout>
+</LinearLayout>
