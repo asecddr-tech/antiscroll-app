@@ -1,9 +1,11 @@
 package com.kamu.antiscroll
 
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -27,6 +29,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var containerApps: LinearLayout
     private lateinit var ivPosterBanner: ImageView
+    private lateinit var panelAccessibilityPrompt: View
 
     private val trackedApps = listOf(
         AppLimitConfig("Instagram", "instagram", listOf("com.instagram.android")),
@@ -41,6 +44,7 @@ class MainActivity : AppCompatActivity() {
 
         containerApps = findViewById(R.id.containerApps)
         ivPosterBanner = findViewById(R.id.ivPosterBanner)
+        panelAccessibilityPrompt = findViewById(R.id.panelAccessibilityPrompt)
         val btnAccessibility = findViewById<Button>(R.id.btnAccessibility)
 
         val posterResId = resources.getIdentifier("poster_banner", "drawable", packageName)
@@ -52,12 +56,31 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
+        updateAccessibilityPrompt()
         renderAppList()
     }
 
     override fun onResume() {
         super.onResume()
+        updateAccessibilityPrompt()
         renderAppList()
+    }
+
+    private fun updateAccessibilityPrompt() {
+        val isEnabled = isAccessibilityServiceEnabled()
+        panelAccessibilityPrompt.visibility = if (isEnabled) View.GONE else View.VISIBLE
+    }
+
+    private fun isAccessibilityServiceEnabled(): Boolean {
+        val expectedComponent = ComponentName(this, BlockerService::class.java).flattenToString()
+        val enabledServices = Settings.Secure.getString(
+            contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+
+        return enabledServices
+            .split(':')
+            .any { it.equals(expectedComponent, ignoreCase = true) }
     }
 
     private fun renderAppList() {
