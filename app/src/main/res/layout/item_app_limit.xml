@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
@@ -28,44 +27,34 @@
             android:id="@+id/cbEnabled"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@null"
-            android:backgroundTint="@null"
+            android:checked="true"
             android:thumb="@drawable/switch_thumb_pill"
-            android:track="@drawable/switch_track_pill"
-            app:showText="false"
-            app:switchMinWidth="64dp"
-            app:trackTint="@null" />
+            app:track="@drawable/switch_track_pill"
+            xmlns:app="http://schemas.android.com/apk/res-auto" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/tvUsage"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="0m 0s / 30m"
-        android:textColor="#555555"
+        android:layout_marginTop="8dp"
+        android:text="0m 0s / 30m (0%)"
+        android:textColor="#52525B"
         android:textSize="13sp" />
 
-    <ProgressBar
+    <com.kamu.antiscroll.StripedProgressBar
         android:id="@+id/progressBar"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="12dp"
-        android:layout_marginTop="10dp"
-        android:max="100"
-        android:progress="0"
-        android:progressDrawable="@drawable/progress_green_red" />
+        android:layout_height="22dp"
+        android:layout_marginTop="8dp" />
 
     <Button
         android:id="@+id/btnSetLimit"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="42dp"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_btn_dark_rounded"
-        android:backgroundTint="@null"
-        android:minHeight="0dp"
         android:text="Atur batas waktu"
         android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:textSize="13sp" />
+        android:textColor="#FFFFFF" />
 </LinearLayout>
