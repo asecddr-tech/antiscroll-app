@@ -81,9 +81,26 @@ class MainActivity : AppCompatActivity() {
         return generated
     }
 
-    private fun buildRequestId(appKey: String): String {
+    private fun createFreshRequestId(appKey: String): String {
         val uid = getOrCreateDeviceUserId()
-        return "$uid-${appKey.uppercase(Locale.US)}-${UnlockCodeGenerator.todayKey()}"
+        val nonce = UUID.randomUUID().toString().replace("-", "").take(6).uppercase(Locale.US)
+        return "$uid-${appKey.uppercase(Locale.US)}-${UnlockCodeGenerator.todayKey()}-$nonce"
+    }
+
+    private fun getOrCreatePendingRequestId(appKey: String): String {
+        val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
+        val key = "pending_req_$appKey"
+        val existing = prefs.getString(key, null)
+        if (!existing.isNullOrBlank()) return existing
+
+        val fresh = createFreshRequestId(appKey)
+        prefs.edit().putString(key, fresh).apply()
+        return fresh
+    }
+
+    private fun clearPendingRequestId(appKey: String) {
+        val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
+        prefs.edit().remove("pending_req_$appKey").apply()
     }
 
     private fun updateAccessibilityPrompt() {
@@ -104,7 +121,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showUnlockDialog(app: AppLimitConfig, switchView: SwitchCompat) {
-        val requestId = buildRequestId(app.prefsKey)
+        // Selalu buat request ID baru setiap kali dialog dibuka
+        clearPendingRequestId(app.prefsKey)
+        val requestId = getOrCreatePendingRequestId(app.prefsKey)
         val expectedCode = UnlockCodeGenerator.generate(requestId)
 
         val dialog = Dialog(this)
@@ -126,6 +145,7 @@ class MainActivity : AppCompatActivity() {
         tvReq.text = "Request ID: $requestId"
 
         btnCancel.setOnClickListener {
+            clearPendingRequestId(app.prefsKey)
             switchView.isChecked = true
             dialog.dismiss()
         }
@@ -135,6 +155,7 @@ class MainActivity : AppCompatActivity() {
             if (input == expectedCode) {
                 val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
                 prefs.edit().putBoolean("enabled_${app.prefsKey}", false).apply()
+                clearPendingRequestId(app.prefsKey)
                 switchView.isChecked = false
                 Toast.makeText(this, "Pembatasan ${app.label} dimatikan", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
@@ -144,6 +165,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         dialog.setOnCancelListener {
+            clearPendingRequestId(app.prefsKey)
             switchView.isChecked = true
         }
 
