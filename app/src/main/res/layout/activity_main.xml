@@ -26,6 +26,12 @@
                     android:contentDescription="Banner Header"
                     android:scaleType="centerCrop" />
 
+                <VideoView
+                    android:id="@+id/vvBannerLoop"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+
                 <!-- Gradasi putih panjang dari tengah ke bawah -->
                 <View
                     android:layout_width="match_parent"
@@ -43,12 +49,12 @@
                 android:paddingEnd="16dp"
                 android:paddingBottom="16dp">
 
-                <!-- Jarak dari atas agar tombol tepat berada di atas bagian bawah banner -->
+                <!-- Tombol Pet & Riwayat mengambang di atas gradasi banner -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="205dp"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginBottom="14dp"
                     android:orientation="horizontal">
 
                     <Button
@@ -59,7 +65,9 @@
                         android:layout_weight="1"
                         android:alpha="0.93"
                         android:background="@drawable/bg_card_rounded"
-                        android:text="1. Pet di atas sosmed"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="Pet di atas sosmed"
                         android:textAllCaps="false"
                         android:textColor="#111111"
                         android:textSize="13sp" />
@@ -72,21 +80,25 @@
                         android:layout_weight="1"
                         android:alpha="0.93"
                         android:background="@drawable/bg_card_rounded"
-                        android:text="2. Riwayat penggunaan"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="Riwayat penggunaan"
                         android:textAllCaps="false"
                         android:textColor="#111111"
                         android:textSize="13sp" />
                 </LinearLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="3. Ikuti kami di :"
+                    android:gravity="center"
+                    android:text="Ikuti kami di :"
                     android:textColor="#111111"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
+                <!-- Semua kolom sosmed ukuran dan tinggi sama rata -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -96,56 +108,64 @@
                     <TextView
                         android:id="@+id/btnSocialYt"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card_rounded"
                         android:gravity="center"
-                        android:padding="10dp"
+                        android:maxLines="1"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
                         android:text="YouTube"
                         android:textColor="#111111"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
 
                     <TextView
                         android:id="@+id/btnSocialTt"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginStart="4dp"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card_rounded"
                         android:gravity="center"
-                        android:padding="10dp"
+                        android:maxLines="1"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
                         android:text="TikTok"
                         android:textColor="#111111"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
 
                     <TextView
                         android:id="@+id/btnSocialIg"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginStart="4dp"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card_rounded"
                         android:gravity="center"
-                        android:padding="10dp"
+                        android:maxLines="1"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
                         android:text="Instagram"
                         android:textColor="#111111"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
 
                     <TextView
                         android:id="@+id/btnSocialWa"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="40dp"
                         android:layout_marginStart="4dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card_rounded"
                         android:gravity="center"
-                        android:padding="10dp"
+                        android:maxLines="1"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
                         android:text="Saluran WA"
                         android:textColor="#111111"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <LinearLayout
