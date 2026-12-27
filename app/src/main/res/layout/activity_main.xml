@@ -34,16 +34,19 @@
 
                 <!-- Gradasi putih panjang dari tengah ke bawah -->
                 <View
+                    android:id="@+id/vFadeBottom"
                     android:layout_width="match_parent"
-                    android:layout_height="155dp"
+                    android:layout_height="175dp"
                     android:layout_gravity="bottom"
-                    android:background="@drawable/bg_fade_bottom_white" />
+                    android:background="@drawable/bg_fade_bottom_white"
+                    android:elevation="4dp" />
             </FrameLayout>
 
             <!-- LAYER 2: Konten Utama di atasnya -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:elevation="8dp"
                 android:orientation="vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
@@ -63,7 +66,7 @@
                         android:layout_height="54dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:alpha="0.93"
+                        android:alpha="0.95"
                         android:background="@drawable/bg_card_rounded"
                         android:gravity="center"
                         android:maxLines="1"
@@ -78,7 +81,7 @@
                         android:layout_height="54dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:alpha="0.93"
+                        android:alpha="0.95"
                         android:background="@drawable/bg_card_rounded"
                         android:gravity="center"
                         android:maxLines="1"
