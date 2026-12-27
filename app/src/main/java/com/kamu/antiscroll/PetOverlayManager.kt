@@ -3,6 +3,7 @@ package com.kamu.antiscroll
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
+import android.provider.Settings
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -10,6 +11,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.TextView
+import com.bumptech.glide.Glide
 
 class PetOverlayManager(private val context: Context) {
 
@@ -17,8 +19,8 @@ class PetOverlayManager(private val context: Context) {
     private var overlayView: View? = null
     private var params: WindowManager.LayoutParams? = null
 
-    fun showOrUpdate(appLabel: String, remainingMin: Int, percent: Int, petResId: Int) {
-        if (!android.provider.Settings.canDrawOverlays(context)) return
+    fun showOrUpdate(appLabel: String, remainingMin: Int, percent: Int) {
+        if (!Settings.canDrawOverlays(context)) return
 
         if (overlayView == null) {
             val inflater = LayoutInflater.from(context)
@@ -78,7 +80,13 @@ class PetOverlayManager(private val context: Context) {
             val tvBubble = view.findViewById<TextView>(R.id.tvPetBubble)
             val bar = view.findViewById<StripedProgressBar>(R.id.miniProgressBar)
 
-            if (petResId != 0) ivPet.setImageResource(petResId)
+            val petGifResId = context.resources.getIdentifier("pet_loop", "drawable", context.packageName)
+            if (petGifResId != 0) {
+                Glide.with(context).asGif().load(petGifResId).into(ivPet)
+            } else {
+                ivPet.setImageResource(R.mipmap.ic_launcher)
+            }
+
             tvBubble.text = if (remainingMin > 0) {
                 "$appLabel: sisa ${remainingMin}m"
             } else {
