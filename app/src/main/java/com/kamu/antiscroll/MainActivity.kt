@@ -521,4 +521,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             btnSetLimit.setOnClickListener {
-                showLimitDialog(app, 
+                showLimitDialog(app, limitMin)
+            }
+
+            containerApps.addView(view)
+        }
+    }
+}
