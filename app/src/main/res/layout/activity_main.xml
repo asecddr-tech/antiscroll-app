@@ -16,14 +16,24 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <ImageView
-                android:id="@+id/ivPosterBanner"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="180dp"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_card_rounded"
-                android:contentDescription="Banner Header"
-                android:scaleType="centerCrop" />
+                android:layout_height="190dp"
+                android:layout_marginBottom="8dp">
+
+                <ImageView
+                    android:id="@+id/ivPosterBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Banner Header"
+                    android:scaleType="centerCrop" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="76dp"
+                    android:layout_gravity="bottom"
+                    android:background="@drawable/bg_fade_bottom_white" />
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -123,63 +133,4 @@
                     android:padding="10dp"
                     android:text="Saluran WA"
                     android:textColor="#111111"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/containerApps"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </LinearLayout>
-    </ScrollView>
-
-    <LinearLayout
-        android:id="@+id/panelAccessibilityPrompt"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#CCFFFFFF"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="24dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_dialog_rounded"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Aktifkan Aksesibilitas"
-                android:textColor="#111111"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:text="AntiScroll butuh izin AccessibilityService untuk memantau dan membatasi waktu scroll."
-                android:textColor="#52525B"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnAccessibility"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_btn_dark_rounded"
-                android:text="Buka Pengaturan"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF" />
-        </LinearLayout>
-    </LinearLayout>
-</FrameLayout>
+                    android:textSize="1
