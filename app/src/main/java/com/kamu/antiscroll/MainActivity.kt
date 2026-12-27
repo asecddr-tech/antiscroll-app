@@ -1,4 +1,4 @@
-package com.antiscroll.app // Sesuaikan bila package di repo kamu berbeda
+package com.kamu.antiscroll
 
 import android.content.Intent
 import android.net.Uri
@@ -12,6 +12,7 @@ import android.widget.TextView
 import android.widget.VideoView
 import androidx.appcompat.app.AppCompatActivity
 import com.bumptech.glide.Glide
+import com.kamu.antiscroll.R
 
 class MainActivity : AppCompatActivity() {
 
@@ -48,7 +49,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupBannerFallbackImage() {
-        // Fallback jika file video belum ada atau gagal diputar
         val fallbackResId = resources.getIdentifier("banner_fallback", "drawable", packageName)
         if (fallbackResId != 0) {
             Glide.with(this)
@@ -137,7 +137,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderAppCards() {
         containerApps.removeAllViews()
-        // Pertahankan rendering kartu aplikasi (Instagram, TikTok, dll.) sesuai helper/adapter yang sudah ada
     }
 
     override fun onResume() {
