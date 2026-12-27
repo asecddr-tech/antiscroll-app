@@ -1,5 +1,6 @@
 package com.kamu.antiscroll
 
+import android.app.AlertDialog
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -7,6 +8,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
@@ -21,6 +23,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import com.bumptech.glide.Glide
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,6 +40,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var containerApps: LinearLayout
     private lateinit var ivPosterBanner: ImageView
     private lateinit var panelAccessibilityPrompt: View
+    private lateinit var btnPetOverlay: Button
 
     private val trackedApps = listOf(
         AppLimitConfig("Instagram", "instagram", listOf("com.instagram.android")),
@@ -52,25 +56,104 @@ class MainActivity : AppCompatActivity() {
         containerApps = findViewById(R.id.containerApps)
         ivPosterBanner = findViewById(R.id.ivPosterBanner)
         panelAccessibilityPrompt = findViewById(R.id.panelAccessibilityPrompt)
-        val btnAccessibility = findViewById<Button>(R.id.btnAccessibility)
+        btnPetOverlay = findViewById(R.id.btnPetOverlay)
 
-        val posterResId = resources.getIdentifier("poster_banner", "drawable", packageName)
-        if (posterResId != 0) {
-            ivPosterBanner.setImageResource(posterResId)
+        val btnAccessibility = findViewById<Button>(R.id.btnAccessibility)
+        val btnHistory = findViewById<Button>(R.id.btnHistory)
+        val btnSocialYt = findViewById<TextView>(R.id.btnSocialYt)
+        val btnSocialTt = findViewById<TextView>(R.id.btnSocialTt)
+        val btnSocialIg = findViewById<TextView>(R.id.btnSocialIg)
+        val btnSocialWa = findViewById<TextView>(R.id.btnSocialWa)
+
+        val gifResId = resources.getIdentifier("header_loop", "drawable", packageName)
+        if (gifResId != 0) {
+            Glide.with(this).asGif().load(gifResId).into(ivPosterBanner)
+        } else {
+            val posterResId = resources.getIdentifier("poster_banner", "drawable", packageName)
+            if (posterResId != 0) {
+                ivPosterBanner.setImageResource(posterResId)
+            }
         }
 
         btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
+        btnPetOverlay.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+                return@setOnClickListener
+            }
+            val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
+            val next = !prefs.getBoolean("pet_overlay_enabled", true)
+            prefs.edit().putBoolean("pet_overlay_enabled", next).apply()
+            updatePetButtonLabel()
+            Toast.makeText(
+                this,
+                if (next) "Pet overlay diaktifkan" else "Pet overlay dimatikan",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        btnHistory.setOnClickListener {
+            showHistoryDialog()
+        }
+
+        btnSocialYt.setOnClickListener { openUrl("https://youtube.com") }
+        btnSocialTt.setOnClickListener { openUrl("https://tiktok.com") }
+        btnSocialIg.setOnClickListener { openUrl("https://instagram.com") }
+        btnSocialWa.setOnClickListener { openUrl("https://whatsapp.com/channel") }
+
+        updatePetButtonLabel()
         updateAccessibilityPrompt()
         renderAppList()
     }
 
     override fun onResume() {
         super.onResume()
+        updatePetButtonLabel()
         updateAccessibilityPrompt()
         renderAppList()
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Tidak bisa membuka tautan", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun updatePetButtonLabel() {
+        val prefs = getSharedPreferences("antiscroll_prefs", MODE_PRIVATE)
+        val enabled = Settings.canDrawOverlays(this) && prefs.getBoolean("pet_overlay_enabled", true)
+        btnPetOverlay.text = if (enabled) "1. Pet: ON" else "1. Pet: OFF"
+    }
+
+    private fun showHistoryDialog() {
+        val keys = trackedApps.map { it.prefsKey }
+        val d1 = UsageHistoryHelper.formatDuration(UsageHistoryHelper.getTotalMs(this, 1, keys))
+        val d3 = UsageHistoryHelper.formatDuration(UsageHistoryHelper.getTotalMs(this, 3, keys))
+        val d7 = UsageHistoryHelper.formatDuration(UsageHistoryHelper.getTotalMs(this, 7, keys))
+        val d30 = UsageHistoryHelper.formatDuration(UsageHistoryHelper.getTotalMs(this, 30, keys))
+
+        val message = """
+            1 Hari: $d1
+            3 Hari: $d3
+            1 Minggu: $d7
+            1 Bulan: $d30
+        """.trimIndent()
+
+        AlertDialog.Builder(this)
+            .setTitle("Riwayat Penggunaan")
+            .setMessage(message)
+            .setPositiveButton("Tutup", null)
+            .show()
     }
 
     private fun getOrCreateDeviceUserId(): String {
