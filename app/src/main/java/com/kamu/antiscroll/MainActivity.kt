@@ -9,10 +9,11 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import android.widget.VideoView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.bumptech.glide.Glide
-import com.kamu.antiscroll.R
 
 class MainActivity : AppCompatActivity() {
 
@@ -99,12 +100,23 @@ class MainActivity : AppCompatActivity() {
                 startActivity(intent)
                 return@setOnClickListener
             }
-            PetOverlayManager.toggle(this)
+
+            val handled = invokeHelperMethod(
+                className = "com.kamu.antiscroll.PetOverlayManager",
+                methodNames = listOf("toggle", "toggleOverlay", "showOrHide", "show")
+            )
+            if (!handled) {
+                Toast.makeText(this, "Pet overlay belum terhubung", Toast.LENGTH_SHORT).show()
+            }
         }
 
         btnHistory.setOnClickListener {
-            val summary = UsageHistoryHelper.buildSummaryText(this)
-            androidx.appcompat.app.AlertDialog.Builder(this)
+            val summary: CharSequence = invokeHelperText(
+                className = "com.kamu.antiscroll.UsageHistoryHelper",
+                methodNames = listOf("buildSummaryText", "getSummaryText", "getSummary")
+            ) ?: "Belum ada data riwayat penggunaan."
+
+            AlertDialog.Builder(this)
                 .setTitle("Riwayat penggunaan")
                 .setMessage(summary)
                 .setPositiveButton("Tutup", null)
@@ -113,6 +125,45 @@ class MainActivity : AppCompatActivity() {
 
         btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+    }
+
+    private fun invokeHelperMethod(className: String, methodNames: List<String>): Boolean {
+        return try {
+            val clazz = Class.forName(className)
+            val instance = runCatching { clazz.getField("INSTANCE").get(null) }.getOrNull()
+            for (name in methodNames) {
+                val method = clazz.methods.firstOrNull {
+                    it.name == name && it.parameterTypes.size == 1 &&
+                        it.parameterTypes[0].isAssignableFrom(this::class.java)
+                }
+                if (method != null) {
+                    method.invoke(instance, this)
+                    return true
+                }
+            }
+            false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun invokeHelperText(className: String, methodNames: List<String>): CharSequence? {
+        return try {
+            val clazz = Class.forName(className)
+            val instance = runCatching { clazz.getField("INSTANCE").get(null) }.getOrNull()
+            for (name in methodNames) {
+                val method = clazz.methods.firstOrNull {
+                    it.name == name && it.parameterTypes.size == 1 &&
+                        it.parameterTypes[0].isAssignableFrom(this::class.java)
+                }
+                if (method != null) {
+                    return method.invoke(instance, this)?.toString()
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
         }
     }
 
