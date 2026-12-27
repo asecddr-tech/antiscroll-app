@@ -7,12 +7,16 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
 import android.graphics.drawable.ColorDrawable
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
+import android.view.Surface
+import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -22,7 +26,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import android.widget.VideoView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import com.bumptech.glide.Glide
@@ -41,12 +44,15 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var containerApps: LinearLayout
     private lateinit var ivPosterBanner: ImageView
-    private lateinit var vvBannerLoop: VideoView
+    private lateinit var tvBannerLoop: TextureView
     private lateinit var vFadeBottom: View
     private lateinit var panelAccessibilityPrompt: View
     private lateinit var btnPetOverlay: Button
 
-    private var isBannerVideoReady = false
+    private var mediaPlayer: MediaPlayer? = null
+    private var videoSurface: Surface? = null
+    private var pendingVideoUri: Uri? = null
+    private var isBannerVideoPrepared = false
 
     private val trackedApps = listOf(
         AppLimitConfig("Instagram", "instagram", listOf("com.instagram.android")),
@@ -61,7 +67,7 @@ class MainActivity : AppCompatActivity() {
 
         containerApps = findViewById(R.id.containerApps)
         ivPosterBanner = findViewById(R.id.ivPosterBanner)
-        vvBannerLoop = findViewById(R.id.vvBannerLoop)
+        tvBannerLoop = findViewById(R.id.tvBannerLoop)
         vFadeBottom = findViewById(R.id.vFadeBottom)
         panelAccessibilityPrompt = findViewById(R.id.panelAccessibilityPrompt)
         btnPetOverlay = findViewById(R.id.btnPetOverlay)
@@ -74,7 +80,7 @@ class MainActivity : AppCompatActivity() {
         val btnSocialWa = findViewById<TextView>(R.id.btnSocialWa)
 
         setupBannerFallbackImage()
-        setupBannerVideo()
+        setupBannerTextureVideo()
 
         btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -129,47 +135,117 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupBannerVideo() {
+    private fun setupBannerTextureVideo() {
         val videoResId = resources.getIdentifier("banner_loop", "raw", packageName)
         if (videoResId == 0) {
             showFallbackBanner()
             return
         }
 
-        vvBannerLoop.setZOrderMediaOverlay(false)
-        vvBannerLoop.alpha = 0f
-        vvBannerLoop.visibility = View.VISIBLE
-        vFadeBottom.bringToFront()
+        pendingVideoUri = Uri.parse("android.resource://$packageName/$videoResId")
+        tvBannerLoop.alpha = 0f
+        tvBannerLoop.visibility = View.VISIBLE
 
-        val uri = Uri.parse("android.resource://$packageName/$videoResId")
-        vvBannerLoop.setVideoURI(uri)
+        tvBannerLoop.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
+                startMediaPlayerOnSurface(surface, width, height)
+            }
 
-        vvBannerLoop.setOnPreparedListener { mediaPlayer: MediaPlayer ->
-            mediaPlayer.isLooping = true
-            mediaPlayer.setVolume(0f, 0f)
-            isBannerVideoReady = true
-            vvBannerLoop.start()
-            vvBannerLoop.animate().alpha(1f).setDuration(220).start()
-            ivPosterBanner.animate().alpha(0f).setDuration(220).withEndAction {
-                ivPosterBanner.visibility = View.GONE
-            }.start()
-            vFadeBottom.bringToFront()
+            override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
+                mediaPlayer?.let { mp ->
+                    if (mp.videoWidth > 0 && mp.videoHeight > 0) {
+                        applyCenterCropTransform(width, height, mp.videoWidth, mp.videoHeight)
+                    }
+                }
+            }
+
+            override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
+                releaseMediaPlayer()
+                return true
+            }
+
+            override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
         }
 
-        vvBannerLoop.setOnErrorListener { _, _, _ ->
-            showFallbackBanner()
-            true
+        if (tvBannerLoop.isAvailable) {
+            val surface = tvBannerLoop.surfaceTexture
+            if (surface != null) {
+                startMediaPlayerOnSurface(surface, tvBannerLoop.width, tvBannerLoop.height)
+            }
         }
     }
 
+    private fun startMediaPlayerOnSurface(surfaceTexture: SurfaceTexture, viewW: Int, viewH: Int) {
+        val uri = pendingVideoUri ?: return
+        releaseMediaPlayer()
+        isBannerVideoPrepared = false
+
+        try {
+            val surf = Surface(surfaceTexture)
+            videoSurface = surf
+
+            val mp = MediaPlayer().apply {
+                setDataSource(this@MainActivity, uri)
+                setSurface(surf)
+                isLooping = true
+                setVolume(0f, 0f)
+                setOnPreparedListener { prepared ->
+                    isBannerVideoPrepared = true
+                    if (prepared.videoWidth > 0 && prepared.videoHeight > 0 && viewW > 0 && viewH > 0) {
+                        applyCenterCropTransform(viewW, viewH, prepared.videoWidth, prepared.videoHeight)
+                    }
+                    prepared.start()
+                    tvBannerLoop.animate().alpha(1f).setDuration(220).start()
+                    ivPosterBanner.animate().alpha(0f).setDuration(220).withEndAction {
+                        ivPosterBanner.visibility = View.GONE
+                    }.start()
+                }
+                setOnErrorListener { _, _, _ ->
+                    showFallbackBanner()
+                    true
+                }
+                prepareAsync()
+            }
+            mediaPlayer = mp
+        } catch (_: Exception) {
+            showFallbackBanner()
+        }
+    }
+
+    private fun applyCenterCropTransform(viewW: Int, viewH: Int, videoW: Int, videoH: Int) {
+        val scaleX = viewW.toFloat() / videoW.toFloat()
+        val scaleY = viewH.toFloat() / videoH.toFloat()
+        val scale = maxOf(scaleX, scaleY)
+
+        val scaledW = videoW * scale
+        val scaledH = videoH * scale
+
+        val matrix = Matrix().apply {
+            setScale(scaleX / scale, scaleY / scale)
+            postTranslate((viewW - scaledW) / 2f, (viewH - scaledH) / 2f)
+        }
+        tvBannerLoop.setTransform(matrix)
+    }
+
+    private fun releaseMediaPlayer() {
+        isBannerVideoPrepared = false
+        try {
+            mediaPlayer?.stop()
+        } catch (_: Exception) {
+        }
+        mediaPlayer?.release()
+        mediaPlayer = null
+
+        videoSurface?.release()
+        videoSurface = null
+    }
+
     private fun showFallbackBanner() {
-        isBannerVideoReady = false
-        vvBannerLoop.stopPlayback()
-        vvBannerLoop.alpha = 0f
-        vvBannerLoop.visibility = View.GONE
+        releaseMediaPlayer()
+        tvBannerLoop.alpha = 0f
+        tvBannerLoop.visibility = View.GONE
         ivPosterBanner.alpha = 1f
         ivPosterBanner.visibility = View.VISIBLE
-        vFadeBottom.bringToFront()
     }
 
     override fun onResume() {
@@ -177,21 +253,27 @@ class MainActivity : AppCompatActivity() {
         updatePetButtonLabel()
         updateAccessibilityPrompt()
         renderAppList()
-        if (isBannerVideoReady && !vvBannerLoop.isPlaying) {
-            vvBannerLoop.start()
+        if (isBannerVideoPrepared) {
+            mediaPlayer?.let { mp ->
+                if (!mp.isPlaying) {
+                    runCatching { mp.start() }
+                }
+            }
         }
     }
 
     override fun onPause() {
         super.onPause()
-        if (vvBannerLoop.isPlaying) {
-            vvBannerLoop.pause()
+        mediaPlayer?.let { mp ->
+            if (mp.isPlaying) {
+                runCatching { mp.pause() }
+            }
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        vvBannerLoop.stopPlayback()
+        releaseMediaPlayer()
     }
 
     private fun openUrl(url: String) {
@@ -439,10 +521,4 @@ class MainActivity : AppCompatActivity() {
             }
 
             btnSetLimit.setOnClickListener {
-                showLimitDialog(app, limitMin)
-            }
-
-            containerApps.addView(view)
-        }
-    }
-}
+                showLimitDialog(app, 
