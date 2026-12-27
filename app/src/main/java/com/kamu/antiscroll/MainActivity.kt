@@ -1,10 +1,15 @@
 package com.kamu.antiscroll
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ComponentName
 import android.content.Intent
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.LayoutInflater
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -13,12 +18,13 @@ import android.widget.Toast
 import android.widget.VideoView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import com.bumptech.glide.Glide
+import androidx.appcompat.widget.SwitchCompat
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var vvBannerLoop: VideoView
     private lateinit var ivPosterBanner: ImageView
+    private lateinit var vFadeBottom: View
     private lateinit var btnPetOverlay: Button
     private lateinit var btnHistory: Button
     private lateinit var containerApps: LinearLayout
@@ -34,14 +40,15 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         setupSocialLinks()
         setupActionButtons()
-        setupBannerFallbackImage()
-        setupBannerVideo()
+        setupBannerVideoOnly()
         renderAppCards()
+        updateAccessibilityPanel()
     }
 
     private fun bindViews() {
         vvBannerLoop = findViewById(R.id.vvBannerLoop)
         ivPosterBanner = findViewById(R.id.ivPosterBanner)
+        vFadeBottom = findViewById(R.id.vFadeBottom)
         btnPetOverlay = findViewById(R.id.btnPetOverlay)
         btnHistory = findViewById(R.id.btnHistory)
         containerApps = findViewById(R.id.containerApps)
@@ -49,77 +56,45 @@ class MainActivity : AppCompatActivity() {
         btnAccessibility = findViewById(R.id.btnAccessibility)
     }
 
-    private fun setupBannerFallbackImage() {
-        ivPosterBanner.visibility = View.VISIBLE
-        val posterResId = resources.getIdentifier("poster_banner", "drawable", packageName)
-        val targetRes = if (posterResId != 0) posterResId else R.drawable.poster_banner
-        Glide.with(this)
-            .load(targetRes)
-            .centerCrop()
-            .into(ivPosterBanner)
-    }
+    private fun setupBannerVideoOnly() {
+        ivPosterBanner.visibility = View.GONE
 
-    private fun setupBannerVideo() {
         val videoResId = resources.getIdentifier("banner_loop", "raw", packageName)
         if (videoResId == 0) {
-            showFallbackBanner()
+            vvBannerLoop.visibility = View.GONE
+            Toast.makeText(this, "banner_loop.mp4 tidak ditemukan di res/raw", Toast.LENGTH_SHORT).show()
             return
         }
 
         vvBannerLoop.setZOrderMediaOverlay(false)
-        vvBannerLoop.alpha = 0f
         vvBannerLoop.visibility = View.VISIBLE
+        vFadeBottom.bringToFront()
+        vvBannerLoop.setVideoURI(Uri.parse("android.resource://$packageName/$videoResId"))
 
-        val uri = Uri.parse("android.resource://$packageName/$videoResId")
-        vvBannerLoop.setVideoURI(uri)
-
-        vvBannerLoop.setOnPreparedListener { mediaPlayer ->
+        vvBannerLoop.setOnPreparedListener { mediaPlayer: MediaPlayer ->
             mediaPlayer.isLooping = true
             mediaPlayer.setVolume(0f, 0f)
-            mediaPlayer.setOnInfoListener { _, what, _ ->
-                if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
-                    isBannerVideoReady = true
-                    vvBannerLoop.animate().alpha(1f).setDuration(220).start()
-                    ivPosterBanner.animate().alpha(0f).setDuration(220).withEndAction {
-                        ivPosterBanner.visibility = View.GONE
-                    }.start()
-                }
-                true
-            }
+            isBannerVideoReady = true
+            vFadeBottom.bringToFront()
             vvBannerLoop.start()
-            vvBannerLoop.postDelayed({
-                if (vvBannerLoop.isPlaying && !isBannerVideoReady) {
-                    isBannerVideoReady = true
-                    vvBannerLoop.alpha = 1f
-                    ivPosterBanner.alpha = 0f
-                    ivPosterBanner.visibility = View.GONE
-                }
-            }, 400)
         }
 
-        vvBannerLoop.setOnErrorListener { _, _, _ ->
-            showFallbackBanner()
+        vvBannerLoop.setOnErrorListener { _, what, extra ->
+            isBannerVideoReady = false
+            Toast.makeText(this, "Gagal memutar banner_loop.mp4 ($what/$extra)", Toast.LENGTH_SHORT).show()
             true
         }
-    }
-
-    private fun showFallbackBanner() {
-        isBannerVideoReady = false
-        vvBannerLoop.stopPlayback()
-        vvBannerLoop.alpha = 0f
-        vvBannerLoop.visibility = View.GONE
-        ivPosterBanner.alpha = 1f
-        ivPosterBanner.visibility = View.VISIBLE
     }
 
     private fun setupActionButtons() {
         btnPetOverlay.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
                 )
-                startActivity(intent)
                 return@setOnClickListener
             }
 
@@ -147,6 +122,67 @@ class MainActivity : AppCompatActivity() {
 
         btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+    }
+
+    private fun renderAppCards() {
+        containerApps.removeAllViews()
+
+        val defaultTargets = listOf(
+            "YouTube" to "com.google.android.youtube",
+            "TikTok" to "com.zhiliaoapp.musically",
+            "Instagram" to "com.instagram.android",
+            "WhatsApp" to "com.whatsapp"
+        )
+
+        val inflater = LayoutInflater.from(this)
+        val itemLayoutId = resources.getIdentifier("item_app_limit", "layout", packageName)
+        if (itemLayoutId == 0) return
+
+        for ((label, pkg) in defaultTargets) {
+            val row = inflater.inflate(itemLayoutId, containerApps, false)
+
+            val tvNameId = resources.getIdentifier("tvAppName", "id", packageName)
+            val tvLimitId = resources.getIdentifier("tvLimitInfo", "id", packageName)
+            val swId = resources.getIdentifier("switchLimit", "id", packageName)
+
+            if (tvNameId != 0) row.findViewById<TextView>(tvNameId)?.text = label
+            if (tvLimitId != 0) row.findViewById<TextView>(tvLimitId)?.text = "Batas belum diatur"
+
+            val sw = if (swId != 0) row.findViewById<SwitchCompat>(swId) else null
+            sw?.setOnCheckedChangeListener { _, isChecked ->
+                Toast.makeText(
+                    this,
+                    if (isChecked) "$label aktif" else "$label nonaktif",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
+            row.setOnClickListener {
+                val intent = packageManager.getLaunchIntentForPackage(pkg)
+                if (intent != null) {
+                    startActivity(intent)
+                } else {
+                    Toast.makeText(this, "$label tidak terpasang", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            containerApps.addView(row)
+        }
+    }
+
+    private fun updateAccessibilityPanel() {
+        val enabled = isAccessibilityServiceEnabled()
+        panelAccessibilityPrompt.visibility = if (enabled) View.GONE else View.VISIBLE
+    }
+
+    private fun isAccessibilityServiceEnabled(): Boolean {
+        val am = getSystemService(ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val enabledServices = am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+        return enabledServices.any { service ->
+            val info = service.resolveInfo?.serviceInfo ?: return@any false
+            info.packageName == packageName ||
+                ComponentName(info.packageName, info.name).packageName == packageName
         }
     }
 
@@ -190,34 +226,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSocialLinks() {
-        findViewById<TextView>(R.id.btnSocialYt).setOnClickListener {
-            openUrl("https://youtube.com")
-        }
-        findViewById<TextView>(R.id.btnSocialTt).setOnClickListener {
-            openUrl("https://tiktok.com")
-        }
-        findViewById<TextView>(R.id.btnSocialIg).setOnClickListener {
-            openUrl("https://instagram.com")
-        }
-        findViewById<TextView>(R.id.btnSocialWa).setOnClickListener {
-            openUrl("https://whatsapp.com")
-        }
+        findViewById<TextView>(R.id.btnSocialYt).setOnClickListener { openUrl("https://youtube.com") }
+        findViewById<TextView>(R.id.btnSocialTt).setOnClickListener { openUrl("https://tiktok.com") }
+        findViewById<TextView>(R.id.btnSocialIg).setOnClickListener { openUrl("https://instagram.com") }
+        findViewById<TextView>(R.id.btnSocialWa).setOnClickListener { openUrl("https://whatsapp.com") }
     }
 
     private fun openUrl(url: String) {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 
-    private fun renderAppCards() {
-        containerApps.removeAllViews()
-    }
-
     override fun onResume() {
         super.onResume()
+        updateAccessibilityPanel()
         if (isBannerVideoReady && !vvBannerLoop.isPlaying) {
-            vvBannerLoop.alpha = 1f
-            vvBannerLoop.visibility = View.VISIBLE
-            ivPosterBanner.visibility = View.GONE
             vvBannerLoop.start()
         }
     }
