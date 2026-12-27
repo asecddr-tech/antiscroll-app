@@ -50,13 +50,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupBannerFallbackImage() {
-        val fallbackResId = resources.getIdentifier("banner_fallback", "drawable", packageName)
-        if (fallbackResId != 0) {
-            Glide.with(this)
-                .load(fallbackResId)
-                .centerCrop()
-                .into(ivPosterBanner)
-        }
+        ivPosterBanner.visibility = View.VISIBLE
+        val posterResId = resources.getIdentifier("poster_banner", "drawable", packageName)
+        val targetRes = if (posterResId != 0) posterResId else R.drawable.poster_banner
+        Glide.with(this)
+            .load(targetRes)
+            .centerCrop()
+            .into(ivPosterBanner)
     }
 
     private fun setupBannerVideo() {
@@ -66,16 +66,35 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        vvBannerLoop.setZOrderMediaOverlay(false)
+        vvBannerLoop.alpha = 0f
+        vvBannerLoop.visibility = View.VISIBLE
+
         val uri = Uri.parse("android.resource://$packageName/$videoResId")
         vvBannerLoop.setVideoURI(uri)
 
         vvBannerLoop.setOnPreparedListener { mediaPlayer ->
             mediaPlayer.isLooping = true
             mediaPlayer.setVolume(0f, 0f)
-            isBannerVideoReady = true
-            ivPosterBanner.visibility = View.GONE
-            vvBannerLoop.visibility = View.VISIBLE
+            mediaPlayer.setOnInfoListener { _, what, _ ->
+                if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                    isBannerVideoReady = true
+                    vvBannerLoop.animate().alpha(1f).setDuration(220).start()
+                    ivPosterBanner.animate().alpha(0f).setDuration(220).withEndAction {
+                        ivPosterBanner.visibility = View.GONE
+                    }.start()
+                }
+                true
+            }
             vvBannerLoop.start()
+            vvBannerLoop.postDelayed({
+                if (vvBannerLoop.isPlaying && !isBannerVideoReady) {
+                    isBannerVideoReady = true
+                    vvBannerLoop.alpha = 1f
+                    ivPosterBanner.alpha = 0f
+                    ivPosterBanner.visibility = View.GONE
+                }
+            }, 400)
         }
 
         vvBannerLoop.setOnErrorListener { _, _, _ ->
@@ -86,7 +105,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun showFallbackBanner() {
         isBannerVideoReady = false
+        vvBannerLoop.stopPlayback()
+        vvBannerLoop.alpha = 0f
         vvBannerLoop.visibility = View.GONE
+        ivPosterBanner.alpha = 1f
         ivPosterBanner.visibility = View.VISIBLE
     }
 
@@ -193,6 +215,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (isBannerVideoReady && !vvBannerLoop.isPlaying) {
+            vvBannerLoop.alpha = 1f
             vvBannerLoop.visibility = View.VISIBLE
             ivPosterBanner.visibility = View.GONE
             vvBannerLoop.start()
