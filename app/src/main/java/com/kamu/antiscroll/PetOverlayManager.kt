@@ -84,7 +84,7 @@ class PetOverlayManager(private val context: Context) {
             if (petGifResId != 0) {
                 Glide.with(context).asGif().load(petGifResId).into(ivPet)
             } else {
-                ivPet.setImageResource(R.mipmap.ic_launcher)
+                ivPet.setImageResource(android.R.drawable.sym_def_app_icon)
             }
 
             tvBubble.text = if (remainingMin > 0) {
