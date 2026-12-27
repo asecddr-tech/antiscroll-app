@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="148dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card_rounded"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/tvPetBubble"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_input_rounded"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="4dp"
+        android:text="Sisa 15m"
+        android:textColor="#111111"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/ivMiniPet"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginTop="4dp"
+        android:contentDescription="Pet mini"
+        android:scaleType="centerInside"
+        android:src="@mipmap/ic_launcher" />
+
+    <com.kamu.antiscroll.StripedProgressBar
+        android:id="@+id/miniProgressBar"
+        android:layout_width="match_parent"
+        android:layout_height="12dp"
+        android:layout_marginTop="4dp" />
+</LinearLayout>
