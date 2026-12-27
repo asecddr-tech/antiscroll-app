@@ -1,87 +1,98 @@
-<?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#FFFFFF">
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:orientation="horizontal">
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
+    <Button
+        android:id="@+id/btnPetOverlay"
+        android:layout_width="0dp"
+        android:layout_height="52dp"
+        android:layout_marginEnd="6dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_card_rounded"
+        android:text="1. Pet di atas sosmed"
+        android:textAllCaps="false"
+        android:textColor="#111111"
+        android:textSize="13sp" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+    <Button
+        android:id="@+id/btnHistory"
+        android:layout_width="0dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="6dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_card_rounded"
+        android:text="2. Riwayat penggunaan"
+        android:textAllCaps="false"
+        android:textColor="#111111"
+        android:textSize="13sp" />
+</LinearLayout>
 
-            <ImageView
-                android:id="@+id/ivPosterBanner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:adjustViewBounds="true"
-                android:contentDescription="Header Poster"
-                android:scaleType="fitCenter" />
+<TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:text="3. Ikuti kami di :"
+    android:textColor="#111111"
+    android:textSize="13sp"
+    android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="16dp">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="14dp"
+    android:orientation="horizontal">
 
-                <LinearLayout
-                    android:id="@+id/containerApps"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
-
-    <LinearLayout
-        android:id="@+id/panelAccessibilityPrompt"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#99000000"
-        android:clickable="true"
-        android:focusable="true"
+    <TextView
+        android:id="@+id/btnSocialYt"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="4dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_card_rounded"
         android:gravity="center"
-        android:padding="24dp"
-        android:visibility="gone">
+        android:padding="10dp"
+        android:text="YouTube"
+        android:textColor="#111111"
+        android:textSize="12sp" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_dialog_rounded"
-            android:orientation="vertical"
-            android:padding="20dp">
+    <TextView
+        android:id="@+id/btnSocialTt"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="4dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_card_rounded"
+        android:gravity="center"
+        android:padding="10dp"
+        android:text="TikTok"
+        android:textColor="#111111"
+        android:textSize="12sp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Aksesibilitas Belum Aktif"
-                android:textColor="#111111"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+    <TextView
+        android:id="@+id/btnSocialIg"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="4dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_card_rounded"
+        android:gravity="center"
+        android:padding="10dp"
+        android:text="Instagram"
+        android:textColor="#111111"
+        android:textSize="12sp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Aktifkan AntiScroll di Pengaturan Aksesibilitas supaya waktu pemakaian tiap aplikasi bisa dihitung dan dibatasi."
-                android:textColor="#444444"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btnAccessibility"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_btn_dark_rounded"
-                android:backgroundTint="@null"
-                android:text="Buka Pengaturan Aksesibilitas"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF" />
-        </LinearLayout>
-    </LinearLayout>
-</FrameLayout>
+    <TextView
+        android:id="@+id/btnSocialWa"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_card_rounded"
+        android:gravity="center"
+        android:padding="10dp"
+        android:text="Saluran WA"
+        android:textColor="#111111"
+        android:textSize="12sp" />
+</LinearLayout>
